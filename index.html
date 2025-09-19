@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Music Marker Annotation Tool</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="app-container">
+        <header class="app-header">
+            <h1>Music Marker Annotation Tool</h1>
+        </header>
+
+        <div class="main-layout">
+            <!-- Left Panel - Main Workspace -->
+            <div class="left-panel">
+                <!-- Welcome Section (shows when no audio loaded) -->
+                <section class="welcome-section" id="welcomeSection">
+                    <div class="welcome-content">
+                        <div class="welcome-icon">🎵</div>
+                        <h2>Music Marker Annotation Tool</h2>
+                        <p>Upload an audio file to get started with marker annotation</p>
+                        <div class="workflow-steps">
+                            <div class="step">1️⃣ Upload audio file</div>
+                            <div class="step">2️⃣ Select region of interest</div>
+                            <div class="step">3️⃣ Detect onsets & add markers</div>
+                            <div class="step">4️⃣ Generate video preview</div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Audio Controls Section -->
+                <section class="controls-section" id="controlsSection" style="display: none;">
+                    <div class="audio-controls">
+                        <button id="playPauseBtn" class="control-btn">▶️</button>
+                        <input type="range" id="progressSlider" class="progress-slider" min="0" max="100" value="0">
+                        <span id="timeDisplay">0:00 / 0:00</span>
+                        <button id="zoomInBtn" class="control-btn zoom-btn">🔍+</button>
+                        <button id="zoomOutBtn" class="control-btn zoom-btn">🔍-</button>
+                        <input type="range" id="volumeSlider" class="volume-slider" min="0" max="100" value="50">
+                    </div>
+                </section>
+
+                <!-- Waveform Visualization Section -->
+                <section class="waveform-section" id="waveformSection" style="display: none;">
+                    <div class="waveform-container">
+                        <div class="waveform-header">
+                            <span class="zoom-info" id="zoomInfo">Zoom: 1x | View: 0.0s - 0.0s</span>
+                            <div class="waveform-nav-controls">
+                                <button id="scrollLeftBtn" class="nav-btn">◀</button>
+                                <button id="scrollRightBtn" class="nav-btn">▶</button>
+                                <button id="zoomToRegionBtn" class="nav-btn">🔍 Fit Region</button>
+                                <button id="fitToWindowBtn" class="nav-btn">📏 Fit All</button>
+                            </div>
+                        </div>
+                        <div class="waveform-canvas-container">
+                            <canvas id="waveformCanvas"></canvas>
+                            <div id="playheadLine" class="playhead-line"></div>
+                            <div id="markersContainer" class="markers-container"></div>
+                            <div id="selectionOverlay" class="selection-overlay"></div>
+                        </div>
+                        <div class="waveform-controls">
+                            <span class="selection-info-inline" id="selectionInfoInline"></span>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Video Preview Section -->
+                <section class="video-section" id="videoSection" style="display: none;">
+                    <div class="video-header">
+                        <h3>Video Preview</h3>
+                        <div class="video-controls">
+                            <button id="playVideoBtn" class="btn btn-primary">▶️ Play Video</button>
+                            <button id="pauseVideoBtn" class="btn btn-secondary">⏸️ Pause</button>
+                            <button id="generateVideoBtn" class="btn btn-accent">🎬 Generate</button>
+                        </div>
+                    </div>
+                    <div id="videoContainer" class="video-container">
+                        <canvas id="videoCanvas" width="800" height="450"></canvas>
+                    </div>
+                </section>
+            </div>
+
+            <!-- Right Panel - Controls & Info -->
+            <div class="right-panel">
+                <!-- Upload Section -->
+                <section class="panel-section upload-panel">
+                    <h3 class="panel-title">📁 Audio File</h3>
+                    <input type="file" id="audioFile" accept=".wav,.mp3,.m4a,.flac" hidden>
+                    <label for="audioFile" class="upload-btn">
+                        <span id="uploadBtnText">📤 Choose Audio File</span>
+                    </label>
+                    <div class="file-info" id="fileInfo" style="display: none;">
+                        <div class="file-name" id="fileName"></div>
+                        <div class="file-duration" id="fileDuration"></div>
+                    </div>
+                </section>
+
+                <!-- Region Selection Section -->
+                <section class="panel-section" id="regionSection" style="display: none;">
+                    <h3 class="panel-title">✂️ Region Selection</h3>
+                    <div class="region-info">
+                        <p class="instruction-text">First, select the region of audio you want to work with:</p>
+                        <div class="selection-inputs">
+                            <label class="time-input-label">
+                                Start:
+                                <input type="number" id="startTimeInput" step="0.01" min="0" value="0" class="time-input">s
+                            </label>
+                            <label class="time-input-label">
+                                End:
+                                <input type="number" id="endTimeInput" step="0.01" min="0" value="0" class="time-input">s
+                            </label>
+                        </div>
+                        <div class="selection-buttons">
+                            <button id="setSelectionBtn" class="btn btn-primary btn-sm">✓ Set Region</button>
+                            <button id="clearSelectionBtn" class="btn btn-secondary btn-sm">Clear</button>
+                            <button id="playSelectionBtn" class="btn btn-accent btn-sm">▶️ Play</button>
+                        </div>
+                        <div class="selection-duration" id="selectionDuration"></div>
+                        <div class="region-status" id="regionStatus">
+                            <span class="status-indicator" id="statusIndicator">⚪</span>
+                            <span id="statusText">No region selected</span>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Analysis Section -->
+                <section class="panel-section" id="analysisSection" style="display: none;">
+                    <h3 class="panel-title">🔍 Onset Detection</h3>
+                    <div class="region-required" id="regionRequired">
+                        <p class="warning-text">⚠️ Please select a region first</p>
+                    </div>
+                    <div class="analysis-controls">
+                        <button id="detectOnsetsBtn" class="btn btn-primary btn-full">Detect Onsets</button>
+
+                        <!-- Basic Parameters -->
+                        <div class="param-group">
+                            <label class="param-label">
+                                Detection Method:
+                                <select id="methodSelect" class="param-select">
+                                    <option value="mkl">MKL (Multi Kernel Learning)</option>
+                                    <option value="specflux">Spectral Flux</option>
+                                    <option value="default">Energy Based</option>
+                                    <option value="hfc">High Frequency Content</option>
+                                </select>
+                            </label>
+                            <label class="param-label">
+                                Sensitivity: <span id="thresholdValue">0.05</span>
+                                <input type="range" id="thresholdSlider" min="0.01" max="0.3" step="0.01" value="0.05" class="param-slider">
+                            </label>
+                            <label class="param-label">
+                                Min Gap (ms):
+                                <input type="number" id="minGapInput" value="50" min="10" max="500" class="param-input">
+                            </label>
+                        </div>
+
+                        <!-- Advanced Parameters Toggle -->
+                        <div class="advanced-toggle">
+                            <button id="advancedToggle" class="btn btn-secondary btn-sm">⚙️ Advanced</button>
+                        </div>
+
+                        <!-- Advanced Parameters -->
+                        <div class="param-group advanced-params" id="advancedParams" style="display: none;">
+                            <label class="param-label">
+                                Window Size:
+                                <select id="windowSelect" class="param-select">
+                                    <option value="512">512</option>
+                                    <option value="1024" selected>1024</option>
+                                    <option value="2048">2048</option>
+                                    <option value="4096">4096</option>
+                                </select>
+                            </label>
+                            <label class="param-label">
+                                Hop Size:
+                                <select id="hopSelect" class="param-select">
+                                    <option value="128">128</option>
+                                    <option value="256" selected>256</option>
+                                    <option value="512">512</option>
+                                    <option value="1024">1024</option>
+                                </select>
+                            </label>
+                            <label class="param-label">
+                                Silence Threshold (dB): <span id="silenceValue">-40</span>
+                                <input type="range" id="silenceSlider" min="-60" max="-20" step="5" value="-40" class="param-slider">
+                            </label>
+                        </div>
+                    </div>
+                    <div id="onsetResults" class="onset-results"></div>
+                </section>
+
+                <!-- Detected Onsets Display -->
+                <section class="panel-section" id="detectedOnsetsSection" style="display: none;">
+                    <h3 class="panel-title">🎯 Detected Onsets</h3>
+                    <div class="onsets-stats">
+                        <span id="onsetsCount">0 onsets detected</span>
+                        <button id="clearDetectedBtn" class="btn btn-sm btn-danger">Clear</button>
+                    </div>
+                    <div id="detectedOnsetsList" class="onsets-list"></div>
+                </section>
+
+                <!-- Marker Management Section -->
+                <section class="panel-section" id="markerSection" style="display: none;">
+                    <h3 class="panel-title">📍 Manual Markers</h3>
+                    <div class="region-required" id="markerRegionRequired">
+                        <p class="warning-text">⚠️ Please select a region first</p>
+                    </div>
+                    <div class="marker-controls">
+                        <button id="addMarkerBtn" class="btn btn-secondary btn-full">Add Marker at Current Time</button>
+                        <button id="clearMarkersBtn" class="btn btn-danger btn-sm">Clear All Markers</button>
+                    </div>
+                    <div id="markersList" class="markers-list"></div>
+                </section>
+
+                <!-- Export Section -->
+                <section class="panel-section" id="exportSection" style="display: none;">
+                    <h3 class="panel-title">💾 Export</h3>
+                    <div class="export-controls">
+                        <button id="exportAudioBtn" class="btn btn-success btn-full">🎵 Export Audio</button>
+                        <button id="exportMarkersBtn" class="btn btn-success btn-full">📝 Export Markers</button>
+                    </div>
+                </section>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/meyda/4.3.0/meyda.min.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>
